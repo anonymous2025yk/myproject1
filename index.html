@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Store</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#182230;--brand:#1f4fd8;--line:#d9dee7;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12161d;--card:#1b212b;--ink:#eef1f6;--brand:#4a75e8;--line:#303949;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 5%}
+nav{display:flex;gap:16px;align-items:center}
+a{color:inherit;text-decoration:none}
+button{font:inherit;background:var(--brand);color:#fff;border:0;border-radius:6px;padding:8px 14px;cursor:pointer}
+section,footer{padding:48px 5%}
+h1{font-size:clamp(2rem,6vw,3.5rem);line-height:1.15;margin-bottom:12px}
+h2{margin-bottom:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:18px}
+.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:20px}
+.pic{font-size:4rem;text-align:center}
+.item button{width:100%;margin-top:10px}
+dialog{margin:0 0 0 auto;height:100%;max-height:100%;width:min(380px,100%);background:var(--card);color:var(--ink);border:0;padding:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row button{padding:2px 10px}
+.total{font-weight:700;font-size:1.2rem;margin:16px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <strong>My Store</strong>
+  <nav>
+    <a href="#home">Home</a>
+    <a href="#products">Products</a>
+    <a href="#about">About</a>
+    <a href="#contact">Contact</a>
+    <button id="openCart">Cart (<span id="count">0</span>)</button>
+  </nav>
+</header>
+
+<section id="home">
+  <h1>Good products, delivered to your door</h1>
+  <p>Pick what you like, add it to your cart and order on WhatsApp.</p>
+</section>
+
+<section id="products">
+  <h2>Products</h2>
+  <div class="grid" id="list"></div>
+</section>
+
+<section id="about">
+  <h2>About us</h2>
+  <p>Write your story here: who you are, what you sell and why customers can trust you.</p>
+</section>
+
+<section id="contact">
+  <h2>Contact</h2>
+  <p>Email: you@example.com<br>Phone: +91 XXXXX XXXXX</p>
+</section>
+
+<footer>© 2026 My Store</footer>
+
+<dialog id="cartBox">
+  <h2>Your cart</h2>
+  <div id="cartItems"></div>
+  <p class="total">Total: ₹<span id="total">0</span></p>
+  <button id="order">Order on WhatsApp</button>
+  <button id="close">Close</button>
+</dialog>
+
+<script>
+// EDIT THESE
+const WHATSAPP = "91XXXXXXXXXX"; // your number with 91, no + or spaces
+const products = [
+  {id:1, name:"T-Shirt", price:499, pic:"👕"},
+  {id:2, name:"Shoes",   price:1299, pic:"👟"},
+  {id:3, name:"Watch",   price:999, pic:"⌚"},
+  {id:4, name:"Bag",     price:799, pic:"🎒"}
+];
+
+const $ = id => document.getElementById(id);
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("cart")) || {}; } catch (e) {}
+
+$("list").innerHTML = products.map(p => `
+  <div class="item">
+    <div class="pic">${p.pic}</div>
+    <h3>${p.name}</h3>
+    <p>₹${p.price}</p>
+    <button data-id="${p.id}" data-step="1">Add to cart</button>
+  </div>`).join("");
+
+function chosen() { return products.filter(p => cart[p.id]); }
+function sum() { return chosen().reduce((t, p) => t + p.price * cart[p.id], 0); }
+
+function render() {
+  $("cartItems").innerHTML = chosen().map(p => `
+    <div class="row">
+      <span>${p.name}<br>₹${p.price * cart[p.id]}</span>
+      <span>
+        <button data-id="${p.id}" data-step="-1">−</button>
+        ${cart[p.id]}
+        <button data-id="${p.id}" data-step="1">+</button>
+      </span>
+    </div>`).join("") || "<p>Your cart is empty. Add a product to start.</p>";
+  $("count").textContent = chosen().reduce((n, p) => n + cart[p.id], 0);
+  $("total").textContent = sum();
+  try { localStorage.setItem("cart", JSON.stringify(cart)); } catch (e) {}
+}
+
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-id]");
+  if (!b) return;
+  const id = b.dataset.id;
+  cart[id] = (cart[id] || 0) + Number(b.dataset.step);
+  if (cart[id] <= 0) delete cart[id];
+  render();
+});
+
+$("openCart").onclick = () => $("cartBox").showModal();
+$("close").onclick = () => $("cartBox").close();
+$("order").onclick = () => {
+  if (!chosen().length) return;
+  const lines = chosen().map(p => `${p.name} x ${cart[p.id]} = ₹${p.price * cart[p.id]}`);
+  const msg = `Hello, I want to order:\n${lines.join("\n")}\nTotal: ₹${sum()}`;
+  window.open(`https://wa.me/${WHATSAPP}?text=${encodeURIComponent(msg)}`, "_blank");
+};
+
+render();
+</script>
+</body>
+</html>
